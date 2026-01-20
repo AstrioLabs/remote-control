@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Phone Control</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', Arial, sans-serif;
+            background: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .app-container {
+            position: relative;
+            width: 100%;
+            max-width: 100vw;
+            min-height: 100vh;
+            background: white;
+            padding: 48px 32px;
+            overflow: hidden;
+        }
+
+        .content-wrapper {
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .screen.blur {
+            filter: blur(8px);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hand-cluster {
+            margin-bottom: 36px;
+            text-align: center;
+        }
+
+        .hand-cluster svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 32px;
+            color: #1a1a1a;
+        }
+
+        .btn {
+            display: block;
+            margin: 0 auto;
+            padding: 16px 48px;
+            background: #a8c4a8;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #96b896;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(168, 196, 168, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .tiles-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .tile {
+            background: #c8d9c8;
+            border-radius: 16px;
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            position: relative;
+        }
+
+        .tile:hover {
+            background: #b8c9b8;
+        }
+
+        .tile.selected {
+            border-color: #5a8a5a;
+            background: #b8c9b8;
+            box-shadow: 0 0 0 3px rgba(90, 138, 90, 0.2);
+            transform: scale(1.02);
+        }
+
+        .tile.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            width: 24px;
+            height: 24px;
+            background: #5a8a5a;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .tile-icon {
+            font-size: 64px;
+            margin-bottom: 12px;
+        }
+
+        .tile-label {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .celebration-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(76, 175, 80, 0.3);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            z-index: 998;
+        }
+
+        .celebration-overlay.show {
+            display: block;
+        }
+
+        .celebration-badge {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 120px;
+            height: 120px;
+            background: #4CAF50;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            z-index: 1000;
+            opacity: 0;
+            box-shadow: 0 8px 24px rgba(76, 175, 80, 0.4);
+        }
+
+        .celebration-badge.show {
+            animation: celebrationPop 3.5s ease-out forwards;
+        }
+
+        @keyframes celebrationPop {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+        }
+
+        .emoji {
+            position: fixed;
+            font-size: 32px;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        @media (max-width: 480px) {
+            .app-container {
+                padding: 32px 24px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            .tile {
+                padding: 24px 16px;
+            }
+
+            .tile-icon {
+                font-size: 48px;
+            }
+
+            .tile-label {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <div class="content-wrapper">
+            <!-- Screen 1: Landing -->
+            <div class="screen active" id="screen1">
+                <div class="hand-cluster">
+                    <img src="image.png" alt="Hand gestures" style="max-width: 100%; height: auto;">
+                        <!-- Thumbs up -->
+                        <g transform="translate(30, 60)">
+                            <path d="M15 40 L15 70 L40 70 L40 40 M25 20 L25 40" fill="#c19a6b" stroke="#000" stroke-width="1.5"/>
+                        </g>
+                        <!-- OK sign -->
+                        <g transform="translate(80, 30)">
+                            <circle cx="20" cy="20" r="15" fill="none" stroke="#d4a574" stroke-width="6"/>
+                        </g>
+                        <!-- Peace sign -->
+                        <g transform="translate(70, 100)">
+                            <path d="M10 40 L10 20 M25 40 L25 20 M17.5 20 L17.5 50" fill="none" stroke="#8b6f47" stroke-width="6" stroke-linecap="round"/>
+                        </g>
+                        <!-- Heart hands -->
+                        <g transform="translate(150, 40)">
+                            <path d="M0 15 Q0 0 15 0 Q25 0 25 15 L12.5 30 Z" fill="#c19a6b"/>
+                            <path d="M50 15 Q50 0 35 0 Q25 0 25 15 L37.5 30 Z" fill="#8b6f47"/>
+                        </g>
+                        <!-- Pointing finger -->
+                        <g transform="translate(180, 120)">
+                            <path d="M0 20 L30 20 L35 15 L35 25 L30 20" fill="#d4a574" stroke="#000" stroke-width="1.5"/>
+                        </g>
+                        <!-- Open palm -->
+                        <g transform="translate(240, 100)">
+                            <ellipse cx="15" cy="25" rx="12" ry="18" fill="#b8916f"/>
+                            <rect x="10" y="0" width="3" height="20" rx="1.5" fill="#b8916f"/>
+                            <rect x="15" y="0" width="3" height="25" rx="1.5" fill="#b8916f"/>
+                            <rect x="20" y="0" width="3" height="20" rx="1.5" fill="#b8916f"/>
+                        </g>
+                        <!-- Fist -->
+                        <g transform="translate(120, 140)">
+                            <ellipse cx="15" cy="15" rx="15" ry="12" fill="#c19a6b"/>
+                        </g>
+                    </svg>
+                </div>
+                <h1>Remote phone control</h1>
+                <button class="btn" onclick="goToScreen2()">Continue to controlling</button>
+            </div>
+
+            <!-- Screen 2: Selection -->
+            <div class="screen" id="screen2">
+                <h1>Choose body part</h1>
+                <div class="tiles-grid">
+                    <div class="tile" data-part="eyes" onclick="selectTile(this)">
+                        <div class="tile-icon">👁️</div>
+                        <div class="tile-label">Eyes</div>
+                    </div>
+                    <div class="tile" data-part="gesture" onclick="selectTile(this)">
+                        <div class="tile-icon">✋</div>
+                        <div class="tile-label">Gesture</div>
+                    </div>
+                    <div class="tile" data-part="tongue" onclick="selectTile(this)">
+                        <div class="tile-icon">👅</div>
+                        <div class="tile-label">Tongue</div>
+                    </div>
+                    <div class="tile" data-part="brows" onclick="selectTile(this)">
+                        <div class="tile-icon">〰️</div>
+                        <div class="tile-label">Brows</div>
+                    </div>
+                </div>
+                <button class="btn" id="learnMoreBtn" onclick="celebrate()" disabled>Learn more!</button>
+            </div>
+        </div>
+
+        <!-- Celebration Overlay -->
+        <div class="celebration-overlay" id="celebrationOverlay"></div>
+
+        <!-- Celebration Badge -->
+        <div class="celebration-badge" id="celebrationBadge">✓</div>
+    </div>
+
+    <script>
+        let selectedPart = null;
+
+        function goToScreen2() {
+            document.getElementById('screen1').classList.remove('active');
+            document.getElementById('screen2').classList.add('active');
+        }
+
+        function selectTile(tile) {
+            // Deselect all tiles
+            document.querySelectorAll('.tile').forEach(t => t.classList.remove('selected'));
+            
+            // Select clicked tile
+            tile.classList.add('selected');
+            selectedPart = tile.dataset.part;
+            
+            // Enable "Learn more!" button
+            document.getElementById('learnMoreBtn').disabled = false;
+        }
+
+        function celebrate() {
+            const badge = document.getElementById('celebrationBadge');
+            const overlay = document.getElementById('celebrationOverlay');
+            const screen = document.getElementById('screen2');
+            
+            // Show green blur overlay
+            overlay.classList.add('show');
+            
+            // Blur the screen content
+            screen.classList.add('blur');
+            
+            // Create falling phone emojis (behind the checkmark)
+            const emojiCount = 35;
+            for (let i = 0; i < emojiCount; i++) {
+                setTimeout(() => {
+                    createFallingEmoji();
+                }, i * 80);
+            }
+            
+            // Show celebration badge (on top)
+            badge.classList.add('show');
+            
+            // Clean up after all phones have dropped (animation is 3.5 seconds)
+            setTimeout(() => {
+                badge.classList.remove('show');
+                overlay.classList.remove('show');
+                screen.classList.remove('blur');
+            }, 3500);
+        }
+
+        function createFallingEmoji() {
+            const emoji = document.createElement('div');
+            emoji.className = 'emoji';
+            emoji.textContent = '📱';
+            
+            // Random horizontal position across full viewport
+            const randomX = Math.random() * window.innerWidth;
+            emoji.style.left = randomX + 'px';
+            emoji.style.top = '-40px';
+            
+            document.body.appendChild(emoji);
+            
+            // Random animation properties
+            const duration = 2500 + Math.random() * 1000;
+            const rotation = Math.random() * 360 - 180;
+            const endY = window.innerHeight + 40;
+            
+            // Animate falling
+            const startTime = performance.now();
+            
+            function animateEmoji(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                const currentY = -40 + (endY + 40) * progress;
+                const currentRotation = rotation * progress;
+                const opacity = 1 - (progress * 0.5);
+                
+                emoji.style.transform = `translateY(${currentY}px) rotate(${currentRotation}deg)`;
+                emoji.style.opacity = opacity;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateEmoji);
+                } else {
+                    emoji.remove();
+                }
+            }
+            
+            requestAnimationFrame(animateEmoji);
+        }
+    </script>
+</body>
+</html>
